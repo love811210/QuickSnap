@@ -49,3 +49,9 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 ## 免責聲明
 
 本程式免費提供，不附任何保證。使用風險由使用者自行承擔。
+
+## 用途與授權
+
+這是個人研究與學習用的專案，作者沒有用它從事任何商業行為。
+
+程式碼以 [MIT 授權](LICENSE)公開。
