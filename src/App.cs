@@ -17,7 +17,7 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("QuickSnap")]
 [assembly: AssemblyProduct("QuickSnap")]
 [assembly: AssemblyDescription("截圖、標註、文字辨識、翻譯與螢幕錄影")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace QuickSnap
