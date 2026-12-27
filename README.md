@@ -45,3 +45,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
 成品在 `dist\QuickSnap.exe`。加上 `-Tests` 會產生 `tests\bin\Tests.exe`，用 `Tests.exe ocr`、`ui`、`marks`、`windows`、`trans`、`rec`、`full` 執行各組測試。測試快捷鍵和錄影前，請先結束執行中的 QuickSnap。
+
+## 免責聲明
+
+本程式免費提供，不附任何保證。使用風險由使用者自行承擔。
