@@ -162,6 +162,17 @@ namespace QuickSnap
             IntPtr h = new WindowInteropHelper(w).Handle;
             SetWindowLong(h, -20, GetWindowLong(h, -20) | 0x20 | 0x80 | 0x08000000);
         }
+        [StructLayout(LayoutKind.Sequential)] struct MARGINS { public int l, r, t, b; }
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int size);
+        [DllImport("dwmapi.dll")] static extern int DwmExtendFrameIntoClientArea(IntPtr h, ref MARGINS m);
+        /// <summary>Lets the desktop shine through blurred (Windows 11 22H2 and later); older versions keep the plain dark window.</summary>
+        public static void Frost(Window w)
+        {
+            IntPtr h = new WindowInteropHelper(w).Handle; int dark = 1, acrylic = 3;
+            DwmSetWindowAttribute(h, 20, ref dark, 4); if (DwmSetWindowAttribute(h, 38, ref acrylic, 4) != 0) return;
+            MARGINS m = new MARGINS { l = -1, r = -1, t = -1, b = -1 }; if (DwmExtendFrameIntoClientArea(h, ref m) != 0) return;
+            HwndSource.FromHwnd(h).CompositionTarget.BackgroundColor = Colors.Transparent; w.Background = new SolidColorBrush(Color.FromArgb(0x8C, 0x1C, 0x1E, 0x22)); // dark enough to read over a white page
+        }
         public static void HideFromCapture(Window w) { SetWindowDisplayAffinity(new WindowInteropHelper(w).Handle, 0x11); }
     }
 

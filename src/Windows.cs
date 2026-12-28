@@ -14,7 +14,7 @@ namespace QuickSnap
     /// <summary>Small building blocks shared by all windows.</summary>
     public static class Ui
     {
-        public static readonly Brush Panel = B("#24262B"), Text = B("#F2F3F5"), Soft = B("#A9AFBA"), Hover = B("#3A3E46"), Active = B("#1F6FBF");
+        public static readonly Brush Panel = B("#24262B"), Text = B("#F2F3F5"), Soft = B("#C3C8D1"), Hover = B("#2EFFFFFF"), Active = B("#1F6FBF"), Edge = B("#40FFFFFF"), Clear = B("#D9202227");
         static Brush B(string c) { SolidColorBrush b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c)); b.Freeze(); return b; }
 
         static ControlTemplate flat;
@@ -50,10 +50,13 @@ namespace QuickSnap
         {
             Button b = new Button { Content = Icon("\uE70D", 9), Template = Flat(), Foreground = Text, Background = Brushes.Transparent, Padding = new Thickness(3, 0, 3, 0), MinWidth = 18, Focusable = false, ToolTip = tip };
             System.Windows.Automation.AutomationProperties.SetName(b, tip);
-            b.Click += delegate { ContextMenu m = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, FontSize = 14 }; fill(m); m.IsOpen = true; };
-            return b;
+            b.Click += delegate { OpenMenu(b, fill); }; return b;
         }
-        public static void Choice(ContextMenu m, string label, bool on, Action act) { MenuItem i = new MenuItem { Header = label, IsChecked = on }; i.Click += delegate { act(); }; m.Items.Add(i); }
+        public static void OpenMenu(Button b, Action<ContextMenu> fill)
+        {
+            ContextMenu m = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, VerticalOffset = 4 }; fill(m); m.IsOpen = true;
+        }
+        public static MenuItem Choice(ContextMenu m, string label, bool on, Action act) { MenuItem i = new MenuItem { Header = label, IsChecked = on }; i.Click += delegate { act(); }; m.Items.Add(i); return i; }
         public static void Mark(Button b, bool on) { b.Background = on ? Active : Brushes.Transparent; }
         public static Button Toggle(string icon, string label, string tip, bool on, Action<bool> act)
         {
@@ -63,20 +66,25 @@ namespace QuickSnap
         public static Button Dot(double d, Color c, bool on, string tip, Action act)
         {
             Border e = new Border { Width = d, Height = d, CornerRadius = new CornerRadius(d / 2), Background = new SolidColorBrush(c), BorderBrush = Soft, BorderThickness = new Thickness(c == Color.FromRgb(0x11, 0x11, 0x11) ? 1 : 0) };
-            Button b = new Button { Content = e, Template = Flat(), Width = 28, Height = 28, Background = on ? Hover : Brushes.Transparent, Focusable = false, ToolTip = tip, Margin = new Thickness(1, 0, 1, 0) };
+            Button b = new Button { Content = e, Template = Flat(), Width = 25, Height = 28, Background = on ? Hover : Brushes.Transparent, Focusable = false, ToolTip = tip };
             b.Click += delegate { act(); }; return b;
+        }
+        public static Button Small(string icon, string tip, Action act)
+        {
+            Button b = new Button { Content = Icon(icon, 14), Template = Flat(), Foreground = Text, Background = Brushes.Transparent, Width = 28, Height = 28, Focusable = false, ToolTip = tip };
+            System.Windows.Automation.AutomationProperties.SetName(b, tip); b.Click += delegate { act(); }; return b;
         }
         public static Button Push(string label, bool primary, Action act)
         {
             Button b = new Button { Content = label, Template = Flat(), Background = primary ? Active : Hover, Foreground = Text, Padding = new Thickness(16, 7, 16, 7), Margin = new Thickness(8, 0, 0, 0), FontSize = 13 };
-            b.Click += delegate { act(); }; return b;
+            if (act != null) b.Click += delegate { act(); }; return b;
         }
         public static TextBox TextArea(string text)
         {
             return new TextBox
             {
                 Text = text, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontSize = 15, Padding = new Thickness(10), BorderThickness = new Thickness(0),
-                Background = new SolidColorBrush(Color.FromRgb(0x1B, 0x1D, 0x21)), Foreground = Text, CaretBrush = Text
+                Background = B("#59000000"), Foreground = Text, CaretBrush = Text
             };
         }
         public static CheckBox Check(string label, bool on, Action<bool> act)
@@ -87,6 +95,7 @@ namespace QuickSnap
         public static void Dress(Window w, string title)
         {
             w.Title = title; w.Background = Panel; w.Foreground = Text; w.FontFamily = new FontFamily("Microsoft JhengHei UI"); w.UseLayoutRounding = true; w.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            w.SourceInitialized += delegate { Native.Frost(w); };
         }
     }
 
@@ -110,10 +119,9 @@ namespace QuickSnap
             MouseWheel += delegate(object o, MouseWheelEventArgs e) { if ((Keyboard.Modifiers & ModifierKeys.Control) != 0) Opacity = Math.Max(0.2, Math.Min(1, Opacity + (e.Delta > 0 ? 0.1 : -0.1))); else Zoom(e.Delta > 0 ? 1.1 : 1 / 1.1); };
             KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Escape) Close(); };
             ContextMenu m = new ContextMenu();
-            Item(m, "複製", delegate { App.SetImage(img); }); Item(m, "儲存…", delegate { App.Save(img); }); Item(m, "文字辨識", delegate { App.RunOcr(img); }); Item(m, "翻譯", delegate { App.RunTranslate(img); });
-            Item(m, "原始大小", delegate { zoom = 1; Apply(); }); m.Items.Add(new Separator()); Item(m, "關閉", Close); ContextMenu = m;
+            Ui.Choice(m, "複製", false, delegate { App.SetImage(img); }); Ui.Choice(m, "儲存…", false, delegate { App.Save(img); }); Ui.Choice(m, "文字辨識", false, delegate { App.RunOcr(img); }); Ui.Choice(m, "翻譯", false, delegate { App.RunTranslate(img); });
+            Ui.Choice(m, "原始大小", false, delegate { zoom = 1; Apply(); }); m.Items.Add(new Separator()); Ui.Choice(m, "關閉", false, Close); ContextMenu = m;
         }
-        static void Item(ContextMenu m, string t, Action a) { MenuItem i = new MenuItem { Header = t }; i.Click += delegate { a(); }; m.Items.Add(i); }
         public void Zoom(double k) { zoom = Math.Max(0.1, Math.Min(8, zoom * k)); Apply(); }
         public Size PixelSize { get { return new Size(Math.Max(12, Math.Round(img.PixelWidth * zoom)), Math.Max(12, Math.Round(img.PixelHeight * zoom))); } }
         void Apply() { Size s = PixelSize; Native.Place(this, at.Left, at.Top, (int)s.Width, (int)s.Height); }
@@ -166,7 +174,7 @@ namespace QuickSnap
             time.Text = "3"; time.FontSize = 18; time.Foreground = Ui.Text; time.MinWidth = 84; time.TextAlignment = TextAlignment.Center; time.VerticalAlignment = VerticalAlignment.Center; time.FontFamily = new FontFamily("Segoe UI");
             pause = Ui.Tool("\uE769", "暫停", null, Pause); pause.IsEnabled = false;
             p.Children.Add(time); p.Children.Add(pause); p.Children.Add(Ui.Tool("\uE71A", "停止", "停止並儲存", Stop, Color.FromRgb(0xFF, 0x5A, 0x50)));
-            Content = new Border { Background = Ui.Panel, CornerRadius = new CornerRadius(8), Padding = new Thickness(5), Child = p, Cursor = Cursors.SizeAll };
+            Content = new Border { Background = Ui.Clear, BorderBrush = Ui.Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(5), Child = p, Cursor = Cursors.SizeAll };
             MouseLeftButtonDown += delegate { DragMove(); };
             SourceInitialized += delegate { Native.HideFromCapture(this); }; ContentRendered += delegate { PlaceSelf(); };
             timer.Interval = TimeSpan.FromSeconds(1); timer.Tick += Tick;

@@ -109,7 +109,7 @@ namespace QuickSnap
     public class TranslateWindow : Window
     {
         readonly TextBox source, result = Ui.TextArea(""); readonly TextBlock status = new TextBlock();
-        readonly ComboBox lang = new ComboBox(); readonly Button copy; int request;
+        readonly Button copy; int request;
 
         public TranslateWindow(string text)
         {
@@ -119,9 +119,10 @@ namespace QuickSnap
 
             source = Ui.TextArea(text); result.IsReadOnly = true; Grid.SetRow(result, 2);
             DockPanel mid = new DockPanel { Margin = new Thickness(0, 10, 0, 10) }; Grid.SetRow(mid, 1);
-            foreach (string[] l in Translator.Languages) lang.Items.Add(l[1]);
-            lang.SelectedIndex = Math.Max(0, Array.FindIndex(Translator.Languages, l => l[0] == App.Cfg.Target)); lang.Width = 240; lang.FontSize = 13; lang.VerticalContentAlignment = VerticalAlignment.Center;
-            lang.SelectionChanged += delegate { App.Cfg.Target = Target; App.Cfg.Save(); Go(); };
+            Button lang = null; lang = Ui.Push(Current[1] + "　▾", false, delegate
+            {
+                Ui.OpenMenu(lang, m => { foreach (string[] l in Translator.Languages) { string[] x = l; Ui.Choice(m, l[1], l == Current, delegate { App.Cfg.Target = x[0]; App.Cfg.Save(); lang.Content = x[1] + "　▾"; Go(); }); } });
+            });
             Button again = Ui.Push("重新翻譯", false, Go); DockPanel.SetDock(again, Dock.Right);
             TextBlock to = new TextBlock { Text = "翻譯成", VerticalAlignment = VerticalAlignment.Center, FontSize = 13, Margin = new Thickness(0, 0, 8, 0) };
             mid.Children.Add(again); mid.Children.Add(to); mid.Children.Add(lang); lang.HorizontalAlignment = HorizontalAlignment.Left;
@@ -142,7 +143,8 @@ namespace QuickSnap
             Go();
         }
 
-        string Target { get { return Translator.Languages[Math.Max(0, lang.SelectedIndex)][0]; } }
+        static string[] Current { get { return Translator.Languages[Math.Max(0, Array.FindIndex(Translator.Languages, l => l[0] == App.Cfg.Target))]; } }
+        static string Target { get { return Current[0]; } }
         public string Result { get { return result.Text; } }
         public string Status { get { return status.Text; } }
 

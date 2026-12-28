@@ -15,7 +15,7 @@ namespace QuickSnap
         /// Uses a stand-in server on this computer, so Google's limit is not used up by testing.
         static void TranslateTest()
         {
-            new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            Glass.Install(new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown });
             int hits = 0, code = 200; string query = null, form = null, reply = "[[[\"第一句。\",\"One.\",null],[\"\\n第二句「引號」\",\"Two\",null],[null,null,\"pinyin\"]],null,\"en\"]";
             HttpListener srv = new HttpListener(); srv.Prefixes.Add("http://localhost:48917/"); srv.Start();
             Thread th = new Thread(delegate()
@@ -98,7 +98,7 @@ namespace QuickSnap
         /// A page with the layouts that are hard to replace. Chinese or English, translated by the real service.
         static void LookTest(bool zh)
         {
-            new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; DrawingVisual v = new DrawingVisual(); Random rnd = new Random(1);
+            Glass.Install(new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }); DrawingVisual v = new DrawingVisual(); Random rnd = new Random(1);
             Action<DrawingContext, string, double, double, double, Brush, bool, double, bool> put = (dc, s, x, y, z, b, bold, max, mid) => { FormattedText f = new FormattedText(s, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(new FontFamily(zh ? "Microsoft JhengHei UI" : "Segoe UI"), FontStyles.Normal, bold ? FontWeights.Bold : FontWeights.Normal, FontStretches.Normal), z, b, 1.0); if (max > 0) f.MaxTextWidth = max; if (mid) f.TextAlignment = TextAlignment.Center; dc.DrawText(f, new Point(x, y)); };
             Func<string, string, string> t = (e, c) => zh ? c : e;
             using (DrawingContext dc = v.RenderOpen())
@@ -127,7 +127,7 @@ namespace QuickSnap
         /// One real request: picture -> text -> Google.
         static void LiveTest()
         {
-            new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            Glass.Install(new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown });
             Overlay o = Open(Page(), Mode.Translate); Drag(o, 300, 150, 1200, 710); for (int i = 0; i < 60 && o.Note == "翻譯中…"; i++) Spin(250);
             Console.WriteLine(o.Note); Snapshot(o.Root, MW / 1.5, MH / 1.5, "live.png"); Check(o.Translated, "用真的 Google 在圖上翻譯"); o.Finish("cancel");
         }

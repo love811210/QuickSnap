@@ -1,6 +1,6 @@
 # QuickSnap
 
-Windows 截圖工具：截圖、標註、文字辨識、圖上翻譯、螢幕錄影，全部在一個 130 KB 左右的程式裡，不用安裝。
+Windows 截圖工具：截圖、標註、文字辨識、圖上翻譯、螢幕錄影，全部在一個不到 200 KB 的程式裡，不用安裝。
 
 *A small, portable Windows screenshot tool with annotation, OCR, in-place translation and screen recording. The interface is in Traditional Chinese.*
 
@@ -16,7 +16,7 @@ Windows 截圖工具：截圖、標註、文字辨識、圖上翻譯、螢幕錄
 
 | 快捷鍵 | 功能 |
 |---|---|
-| `Alt+1` | 截圖：調整範圍、標註、馬賽克、編號、釘選在畫面上 |
+| `Alt+1` | 截圖：調整範圍、釘選在畫面上，加上形狀、箭頭、畫筆、文字、編號和馬賽克，畫好後還能再修改 |
 | `Alt+2` | 文字辨識，框選後直接複製文字 |
 | `Alt+3` | 錄影（30 或 60 fps，可錄系統聲音和麥克風），再按一次停止 |
 | `Alt+4` | 重複上次的範圍 |
@@ -44,7 +44,7 @@ Windows 截圖工具：截圖、標註、文字辨識、圖上翻譯、螢幕錄
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-成品在 `dist\QuickSnap.exe`。加上 `-Tests` 會產生 `tests\bin\Tests.exe`，用 `Tests.exe ocr`、`ui`、`marks`、`windows`、`trans`、`rec`、`full` 執行各組測試。測試快捷鍵和錄影前，請先結束執行中的 QuickSnap。
+成品在 `dist\QuickSnap.exe`。加上 `-Tests` 會產生 `tests\bin\Tests.exe`，用 `Tests.exe ocr`、`ui`、`marks`、`edit`、`windows`、`trans`、`rec`、`full` 執行各組測試。測試快捷鍵和錄影前，請先結束執行中的 QuickSnap。
 
 ## 免責聲明
 

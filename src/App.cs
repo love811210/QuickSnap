@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
@@ -17,7 +18,7 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("QuickSnap")]
 [assembly: AssemblyProduct("QuickSnap")]
 [assembly: AssemblyDescription("截圖、標註、文字辨識、翻譯與螢幕錄影")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace QuickSnap
@@ -81,7 +82,7 @@ namespace QuickSnap
     public static class App
     {
         public static Settings Cfg = new Settings();
-        static WF.NotifyIcon tray; static HwndSource msg; static Overlay open; static RecordBar recording; static SettingsWindow settings; static RECT last; static Application app;
+        static WF.NotifyIcon tray; static HwndSource msg; static ContextMenu menu; static Overlay open; static RecordBar recording; static SettingsWindow settings; static RECT last; static Application app;
 
         [STAThread]
         public static void Main()
@@ -89,20 +90,30 @@ namespace QuickSnap
             bool first; Mutex one = new Mutex(true, "QuickSnap.Running", out first);
             EventWaitHandle ping = new EventWaitHandle(false, EventResetMode.AutoReset, "QuickSnap.Snap");
             if (!first) { Native.AllowSetForegroundWindow(-1); ping.Set(); return; } // already running: take a screenshot instead
-            app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; Glass.Install(app);
             app.DispatcherUnhandledException += delegate(object o, DispatcherUnhandledExceptionEventArgs e) { e.Handled = true; Error("發生錯誤：" + e.Exception.Message); };
             app.SessionEnding += delegate { if (recording != null) recording.StopNow(); };
             try { File.Delete(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "QuickSnap.old.exe")); } catch (Exception) { } // left by an update
             Cfg = Settings.Load();
             ThreadPool.RegisterWaitForSingleObject(ping, delegate { app.Dispatcher.BeginInvoke(new Action(delegate { Snap(Mode.Snap); })); }, null, -1, false);
 
-            msg = new HwndSource(new HwndSourceParameters("QuickSnapHotkeys") { ParentWindow = new IntPtr(-3) });
-            msg.AddHook(delegate(IntPtr h, int m, IntPtr w, IntPtr l, ref bool handled) { if (m == 0x312) { handled = true; OnHotkey(w.ToInt32()); } return IntPtr.Zero; });
-            BuildTray(); string bad = Bind();
+            Listen(); BuildTray(); string bad = Bind();
             Tip(bad != null ? "這些快捷鍵已被其他程式使用，請到設定更換：" + bad : Cfg.KeySnap + " 截圖　" + Cfg.KeyOcr + " 文字辨識　" + Cfg.KeyTrans + " 翻譯　" + Cfg.KeyRec + " 錄影");
             Later(300, WarmUp);
             app.Run();
             tray.Visible = false; GC.KeepAlive(one);
+        }
+
+        // A hidden window that receives the hotkeys and stands in front while the tray menu is open.
+        static void Listen()
+        {
+            msg = new HwndSource(new HwndSourceParameters("QuickSnapHotkeys") { WindowStyle = 0, ExtendedWindowStyle = 0x80 });
+            msg.AddHook(delegate(IntPtr h, int m, IntPtr w, IntPtr l, ref bool handled)
+            {
+                if (m == 0x312) { handled = true; OnHotkey(w.ToInt32()); }
+                else if (m == 0x1C && w == IntPtr.Zero && menu != null) menu.IsOpen = false; // the user went to another program
+                return IntPtr.Zero;
+            });
         }
 
         // Opens a tiny capture window far off screen once, so that the first real screenshot is not slow.
@@ -134,20 +145,20 @@ namespace QuickSnap
 
         static void BuildTray()
         {
-            WF.ContextMenuStrip m = new WF.ContextMenuStrip();
-            m.Items.Add("截圖", null, delegate { Later(250, delegate { Snap(Mode.Snap); }); });
-            m.Items.Add("3 秒後截圖（可先打開選單）", null, delegate { Later(3000, delegate { Snap(Mode.Snap); }); });
-            m.Items.Add("重複上次範圍", null, delegate { Later(250, SnapLast); });
-            m.Items.Add("文字辨識", null, delegate { Later(250, delegate { Snap(Mode.Ocr); }); });
-            m.Items.Add("翻譯", null, delegate { Later(250, delegate { Snap(Mode.Translate); }); });
-            m.Items.Add("錄影", null, delegate { if (recording != null) recording.Stop(); else Later(250, delegate { Snap(Mode.Record); }); });
-            m.Items.Add(new WF.ToolStripSeparator());
-            m.Items.Add("開啟錄影資料夾", null, delegate { Directory.CreateDirectory(VideoFolder); System.Diagnostics.Process.Start("explorer.exe", "\"" + VideoFolder + "\""); });
-            m.Items.Add("設定…", null, delegate { ShowSettings(); });
-            m.Items.Add(new WF.ToolStripSeparator());
-            m.Items.Add("結束", null, delegate { if (recording != null) recording.StopNow(); app.Shutdown(); });
-            tray = new WF.NotifyIcon { Text = "QuickSnap", ContextMenuStrip = m, Visible = true, Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location) };
-            tray.MouseClick += delegate(object o, WF.MouseEventArgs e) { if (e.Button == WF.MouseButtons.Left) Later(100, delegate { Snap(Mode.Snap); }); };
+            ContextMenu m = menu = new ContextMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
+            Ui.Choice(m, "截圖", false, delegate { Later(250, delegate { Snap(Mode.Snap); }); });
+            Ui.Choice(m, "3 秒後截圖（可先打開選單）", false, delegate { Later(3000, delegate { Snap(Mode.Snap); }); });
+            Ui.Choice(m, "重複上次範圍", false, delegate { Later(250, SnapLast); });
+            Ui.Choice(m, "文字辨識", false, delegate { Later(250, delegate { Snap(Mode.Ocr); }); });
+            Ui.Choice(m, "翻譯", false, delegate { Later(250, delegate { Snap(Mode.Translate); }); });
+            Ui.Choice(m, "錄影", false, delegate { if (recording != null) recording.Stop(); else Later(250, delegate { Snap(Mode.Record); }); });
+            m.Items.Add(new Separator());
+            Ui.Choice(m, "開啟錄影資料夾", false, delegate { Directory.CreateDirectory(VideoFolder); System.Diagnostics.Process.Start("explorer.exe", "\"" + VideoFolder + "\""); });
+            Ui.Choice(m, "設定…", false, delegate { ShowSettings(); });
+            m.Items.Add(new Separator());
+            Ui.Choice(m, "結束", false, delegate { if (recording != null) recording.StopNow(); app.Shutdown(); });
+            tray = new WF.NotifyIcon { Text = "QuickSnap", Visible = true, Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location) };
+            tray.MouseClick += delegate(object o, WF.MouseEventArgs e) { if (e.Button == WF.MouseButtons.Left) Later(100, delegate { Snap(Mode.Snap); }); else if (e.Button == WF.MouseButtons.Right) { Native.SetForegroundWindow(msg.Handle); m.IsOpen = true; } };
         }
 
         static void Later(int ms, Action a) { DispatcherTimer t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) }; t.Tick += delegate { t.Stop(); a(); }; t.Start(); }
